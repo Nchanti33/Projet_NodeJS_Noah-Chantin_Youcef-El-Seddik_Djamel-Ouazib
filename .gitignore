@@ -8,3 +8,4 @@ coverage/
 uploads/
 *.db
 docs/REPARTITION.md
+apps/api/src/seed.ts

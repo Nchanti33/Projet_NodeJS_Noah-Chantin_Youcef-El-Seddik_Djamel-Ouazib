@@ -20,6 +20,7 @@ CREATE TABLE journeys (
   title       TEXT NOT NULL,
   description TEXT,
   cover_image TEXT,
+  tags        TEXT[] NOT NULL DEFAULT '{}',
   visibility  TEXT NOT NULL DEFAULT 'private' CHECK (visibility IN ('private', 'public')),
   created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),

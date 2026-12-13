@@ -16,7 +16,7 @@ import type { Controller } from '@nodejs-platform/framework';
 
 // ─── Types internes ───────────────────────────────────────────────────────────
 
-type Journey = { id: string; owner_id: string; title: string; description: string | null; cover_image: string | null; visibility: string; created_at: string; updated_at: string };
+type Journey = { id: string; owner_id: string; title: string; description: string | null; cover_image: string | null; tags: string[]; visibility: string; created_at: string; updated_at: string };
 type Step = { id: string; journey_id: string; author_id: string; title: string; content: string | null; location: string | null; latitude: number | null; longitude: number | null; step_date: string | null; image: string | null; position: number; created_at: string; updated_at: string };
 type Comment = { id: string; step_id: string; author_id: string; content: string; created_at: string; updated_at: string };
 
@@ -30,6 +30,7 @@ type JourneyWithStats = {
   title: string;
   description: string | null;
   cover_image: string | null;
+  tags: string[];
   visibility: string;
   created_at: string;
   updated_at: string;
@@ -57,7 +58,7 @@ export const listJourneysV2: Controller = async (ctx) => {
   // Alias 'j' pour éviter l'ambiguïté des colonnes dans les JOINs
   let qb = QueryBuilder.from<JourneyWithStats>('journeys j')
     .select(
-      'j.id', 'j.owner_id', 'j.title', 'j.description', 'j.cover_image', 'j.visibility',
+      'j.id', 'j.owner_id', 'j.title', 'j.description', 'j.cover_image', 'j.tags', 'j.visibility',
       'j.created_at', 'j.updated_at',
       'COUNT(DISTINCT s.id) AS step_count',         // DISTINCT car les autres JOIN peuvent dupliquer les rows
       'COUNT(DISTINCT jm.user_id) AS member_count', // idem
@@ -72,16 +73,16 @@ export const listJourneysV2: Controller = async (ctx) => {
       userId, 'public', userId,
     )
     // GROUP BY obligatoire avec les COUNT — toutes les colonnes non-agrégées doivent y figurer
-    .groupBy('j.id', 'j.owner_id', 'j.title', 'j.description', 'j.cover_image', 'j.visibility', 'j.created_at', 'j.updated_at', 'u.username');
+    .groupBy('j.id', 'j.owner_id', 'j.title', 'j.description', 'j.cover_image', 'j.tags', 'j.visibility', 'j.created_at', 'j.updated_at', 'u.username');
 
   // Filtre optionnel par visibilité — appliqué après le GROUP BY de base
   if (visibility === 'public' || visibility === 'private') {
     qb = qb.where('j.visibility = ?', visibility);
   }
 
-  // Count séparé pour la pagination — pas de JOIN ni de GROUP BY, juste la condition d'accès
+  // Count séparé pour la pagination — pas de JOIN (le LEFT JOIN gonflerait le count
+  // si un carnet a plusieurs membres), la subquery IN suffit pour vérifier l'accès
   const total = await QueryBuilder.from<JourneyWithStats>('journeys j')
-    .join('LEFT', 'journey_members jm', 'jm.journey_id = j.id')
     .where('j.deleted_at IS NULL')
     .where(
       '(j.owner_id = ? OR j.visibility = ? OR j.id IN (SELECT journey_id FROM journey_members WHERE user_id = ?))',
