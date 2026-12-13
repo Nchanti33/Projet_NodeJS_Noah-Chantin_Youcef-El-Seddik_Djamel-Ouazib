@@ -1,0 +1,14 @@
+node_modules
+**/node_modules
+**/dist
+**/.git
+**/*.log
+.env
+.env.*
+!.env.example
+*.md
+compose.yaml
+docker-compose*.yml
+.dockerignore
+coverage
+**/coverage

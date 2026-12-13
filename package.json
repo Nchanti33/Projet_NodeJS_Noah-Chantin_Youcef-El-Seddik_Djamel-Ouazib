@@ -1,0 +1,17 @@
+{
+  "name": "nodejs-platform",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=apps/api",
+    "build": "npm run build --workspace=packages/framework && npm run build --workspace=apps/api",
+    "start": "npm run start --workspace=apps/api",
+    "typecheck": "npm run typecheck --workspace=packages/framework && npm run typecheck --workspace=apps/api",
+    "test": "npm run test --workspace=packages/framework"
+  }
+}
